@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>涨停缩量平台突破 · 独立复盘专版</title>
+  <script src="lightweight-charts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #111827; --card2: #1e293b; --border: #1f2937;
+      --text: #e2e8f0; --muted: #94a3b8; --primary: #3b82f6;
+      --green: #10b981; --yellow: #f59e0b; --red: #ef4444; --purple: #a855f7;
+    }
+    body.light {
+      --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #e2e8f0;
+      --text: #0f172a; --muted: #64748b; --primary: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; }
+    .wrap { max-width: 1420px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .btn { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:hover { border-color: var(--primary); }
+    .btn.primary, .btn.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .b-green { background: rgba(16,185,129,.18); color: #34d399; }
+    .b-yellow { background: rgba(245,158,11,.18); color: #fbbf24; }
+    .b-red { background: rgba(239,68,68,.18); color: #f87171; }
+    .b-blue { background: rgba(59,130,246,.18); color: #60a5fa; }
+    .banner { border-radius: 10px; padding: 12px 16px; border: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .banner-GO { background: rgba(16,185,129,.13); border-color: rgba(16,185,129,.45); }
+    .banner-LIGHT { background: rgba(245,158,11,.13); border-color: rgba(245,158,11,.45); }
+    .banner-STOP { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.42); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 500; font-size: 11px; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover, tbody tr.sel { background: rgba(59,130,246,.12); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .kbox { width: 100%; height: 430px; position: relative; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+    .kpi { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .txt-box { width: 100%; min-height: 68px; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; font-size: 12px; }
+    .input { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Top Bar with Parallel Switcher -->
+    <header class="card row">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h1 style="margin:0;font-size:18px">🚀 涨停缩量平台突破 · 独立复盘专版</h1>
+          <span class="badge b-blue" id="dateBadge">加载中...</span>
+          <span class="badge b-green">5因子实证版 · 24-26年化+33.7%</span>
+        </div>
+        <div class="muted" style="margin-top:3px">
+          核心铁律：<b>① 大盘放量(非黄灯)才开仓</b> · <b>② 10日平台缩量&lt;0.65</b> · <b>③ 温和突破≤6%非板(避5日40%)</b> · <b>④ 次日开盘≤+2%买 + 固定止盈止损</b>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <a class="btn" href="zt_simple_backtest.html" style="border-color:rgba(245,158,11,.5);color:#fbbf24">📈 16年极简回测</a>
+        <a class="btn" href="index.html">← 返回 R-V0 多周期主站</a>
+        <button class="btn" id="btnTheme">深浅主题</button>
+      </div>
+    </header>
+
+    <!-- Dual Gate Master Banner -->
+    <section id="gateBanner" class="banner"></section>
+
+    <!-- Main Workspace -->
+    <section class="grid-2">
+      <!-- Left: Stock Lists -->
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="row">
+          <div style="display:flex;gap:6px;flex-wrap:wrap" id="kindTabs">
+            <button class="btn active" data-kind="ALL">全部命中</button>
+            <button class="btn" data-kind="SIMPLE_16Y" style="border-color:rgba(245,158,11,.55);color:#fbbf24">⭐ 16年极简精选</button>
+            <button class="btn" data-kind="BREAK_MILD">🔥 今日温和破(明日买)</button>
+            <button class="btn" data-kind="NEAR_ALERT">🎯 蓄势逼近(设预警)</button>
+            <button class="btn" data-kind="BREAK_STRONG">⚠️ 大阳破(观察防追)</button>
+          </div>
+          <span class="mono muted" id="cntInfo"></span>
+        </div>
+
+        <div class="row" style="gap:8px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px">
+            <label style="cursor:pointer"><input type="checkbox" id="fLowPx" /> 仅 ≤20元优选</label>
+            <label style="cursor:pointer"><input type="checkbox" id="fMainOnly" /> 仅主板10cm</label>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;font-size:12px">
+            <span class="muted">止盈止损档：</span>
+            <button class="btn active" id="mode820">-8% / +20%</button>
+            <button class="btn" id="mode1225">-12% / +25%</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>状态</th>
+                <th>标的 / 行业</th>
+                <th style="text-align:right">现价 / 涨幅</th>
+                <th style="text-align:right">缩量 / 振幅</th>
+                <th style="text-align:right">平台高点</th>
+                <th style="text-align:right">止损 / 止盈</th>
+              </tr>
+            </thead>
+            <tbody id="stockTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: Extended 5Y K-Line & Live Execution Calculator -->
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="row">
+          <div>
+            <strong style="font-size:16px" id="kTitle">请选择左侧标的</strong>
+            <div class="muted" id="kSub"></div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+            <button class="btn active" id="btnKDay">日K</button>
+            <button class="btn" id="btnKWeek">周K</button>
+            <button class="btn" id="btnKLines" title="切换参考线：精简 / 全开 / 裸K">参考线: 精简</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kPlanGrid"></div>
+
+        <div class="row" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:7px 10px">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="font-size:12px;font-weight:600">🧮 次日买价：</span>
+            <input type="number" step="0.01" id="fillPx" class="input mono" style="width:82px" />
+            <span id="calcOut" class="mono" style="font-size:12px"></span>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap" id="spanBtns">
+            <button class="btn" data-span="120">近6月</button>
+            <button class="btn active" data-span="250">近1年</button>
+            <button class="btn" data-span="500">近2年</button>
+            <button class="btn" data-span="1250">全部5年</button>
+          </div>
+        </div>
+
+        <div id="kChart" class="kbox"></div>
+      </div>
+    </section>
+
+    <!-- Watchlist Export -->
+    <section class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="row">
+        <strong style="font-size:14px">一键导出看盘软件自选清单（同步当前筛选）</strong>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn primary" id="btnCopy">一键复制文本</button>
+          <span id="copyHint" class="muted"></span>
+        </div>
+      </div>
+      <textarea id="txtOut" class="txt-box" readonly></textarea>
+    </section>
+  </div>
+
+  <script>
+    let DATA = null;
+    let curKind = 'ALL';
+    let sltpMode = '8_20';
+    let selCode = null;
+    let kMode = 'D';
+    let kSpan = 250;
+    let lineMode = localStorage.getItem('rv0_kline_lines') || 'clean'; // 'clean' | 'all' | 'off'
+    let chartInst = null;
+    const klineCache = {};
+
+    const lineModeTxt = { clean: '参考线: 精简', all: '参考线: 全开', off: '参考线: 裸K' };
+    document.getElementById('btnKLines').textContent = lineModeTxt[lineMode] || '参考线: 精简';
+
+    function applyTheme(t) {
+      document.body.classList.toggle('light', t === 'light');
+      localStorage.setItem('rv0_theme', t);
+      if (selCode) renderKLine();
+    }
+    if (localStorage.getItem('rv0_theme') === 'light') document.body.classList.add('light');
+    document.getElementById('btnTheme').onclick = () => applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+
+    function toWeeklyBars(dailyBars) {
+      const map = new Map();
+      dailyBars.forEach(b => {
+        const dt = new Date(b[0] + 'T00:00:00Z');
+        const day = dt.getUTCDay();
+        const diff = (day === 0 ? -2 : 5 - day);
+        dt.setUTCDate(dt.getUTCDate() + diff);
+        const wk = dt.toISOString().slice(0, 10);
+        if (!map.has(wk)) map.set(wk, [b[0], b[1], b[2], b[3], b[4], b[5] || 0]);
+        else {
+          const g = map.get(wk);
+          g[0] = b[0];
+          g[2] = Math.max(g[2], b[2]);
+          g[3] = Math.min(g[3], b[3]);
+          g[4] = b[4];
+          g[5] += (b[5] || 0);
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function renderBanner() {
+      const m = DATA.market_summary;
+      document.getElementById('dateBadge').textContent = m.latest_date;
+      const volOk = (m.light === 'GREEN' || m.light === 'RED');
+      const ma20Ok = !!m.above_ma20;
+      const el = document.getElementById('gateBanner');
+
+      let cls = 'banner-STOP', title = '🟡 缩量黄灯：坚决空仓休息，不开新仓！',
+          desc = '16年回测实证：大盘不放量（ratio20 < 1.10）时本策略胜率跌破盈亏线。今日只看预警不掏钱。';
+      if (volOk && ma20Ok) {
+        cls = 'banner-GO';
+        title = m.light === 'GREEN'
+          ? '🟢 大盘放量(绿灯) + MA20之上：顶级黄金区，按策略正常执行！'
+          : '🔴 大盘天量(红灯) + MA20之上：脉冲大肉区，可半仓执行并严守止损！';
+        desc = '5因子全开回测：全期年化 +19.3% / 夏普 1.25，近3年年化 +33.7% / 最大回撤 -10.5%。优先挑 ≤20元、流通市值 <50亿、明日开盘 -2%~+2% 的标的。';
+      } else if (volOk && !ma20Ok) {
+        cls = 'banner-LIGHT';
+        title = '🟠 大盘放量但仍在 MA20 之下：谨慎轻仓试探，防假反弹！';
+        desc = '量能达标但大盘趋势未转强，建议只做极品形态并减半仓位。';
+      }
+      el.className = 'banner ' + cls;
+      el.innerHTML = `
+        <div>
+          <div style="font-size:15px;font-weight:700">${title}</div>
+          <div class="muted" style="margin-top:3px">${desc}</div>
+        </div>
+        <div class="mono" style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px">
+          <span>中证全指 <b>${m.close}</b> (${m.pct_chg>=0?'+':''}${m.pct_chg}%)</span>
+          <span>MA20：<b>${ma20Ok ? '✅ 之上' : '❌ 之下'}</b></span>
+          <span>量比 ratio20：<b>${m.ratio20}x</b></span>
+          <span>252日分位：<b>${m.pct252}%</b></span>
+        </div>`;
+    }
+
+    function getFiltered() {
+      if (!DATA) return [];
+      const lowPx = document.getElementById('fLowPx').checked;
+      const mainOnly = document.getElementById('fMainOnly').checked;
+      return (DATA.stocks || []).filter(s => {
+        if (curKind === 'SIMPLE_16Y' && !s.simpleOk) return false;
+        if (curKind !== 'ALL' && curKind !== 'SIMPLE_16Y' && s.kind !== curKind) return false;
+        if (lowPx && !s.lowPx) return false;
+        if (mainOnly && s.is20cm) return false;
+        return true;
+      });
+    }
+
+    function kindBadge(k) {
+      if (k === 'BREAK_MILD') return '<span class="badge b-green">🔥 温和破</span>';
+      if (k === 'NEAR_ALERT') return '<span class="badge b-blue">🎯 逼近预警</span>';
+      return '<span class="badge b-yellow">⚠️ 大阳防追</span>';
+    }
+
+    function renderList() {
+      const list = getFiltered();
+      document.getElementById('cntInfo').textContent = `共 ${list.length} 只`;
+      const tb = document.getElementById('stockTbody');
+      if (list.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">今日无符合当前筛选条件的标的（宁缺毋滥）</td></tr>';
+        document.getElementById('txtOut').value = '';
+        return;
+      }
+      if (!list.some(s => s.ts_code === selCode)) selCode = list[0].ts_code;
+
+      tb.innerHTML = list.map(s => {
+        const sl = sltpMode === '8_20' ? s.sl8 : s.sl12;
+        const tp = sltpMode === '8_20' ? s.tp20 : s.tp25;
+        const pxTag = s.lowPx ? '<span class="badge b-green" style="margin-left:4px">≤20元</span>' : '';
+        const simTag = s.simpleLabel ? `<span class="badge b-yellow" style="margin-left:4px" title="16年防过拟合极简规则：温和≤5% + 60日涨幅≤25% + 顺大盘">${s.simpleLabel}</span>` : '';
+        const r60Str = s.r60Pct != null ? ` · 60日${s.r60Pct>=0?'+':''}${s.r60Pct}%` : '';
+        return `<tr data-code="${s.ts_code}" class="${s.ts_code===selCode?'sel':''}">
+          <td>${kindBadge(s.kind)}</td>
+          <td><b>${s.name}</b> <span class="mono muted">${s.code}</span>${simTag}${pxTag}<div class="muted" style="font-size:11px">${s.sector || '—'} · 前10日${s.ztCnt}板${r60Str}</div></td>
+          <td class="mono" style="text-align:right"><b>${s.close.toFixed(2)}</b><div style="color:${s.pctChg>=0?'#f87171':'#34d399'}">${s.pctChg>=0?'+':''}${s.pctChg.toFixed(2)}%</div></td>
+          <td class="mono" style="text-align:right"><b>${s.volDry.toFixed(2)}x</b><div class="muted">幅${s.cAmpPct}%</div></td>
+          <td class="mono" style="text-align:right"><b>${s.resPrice.toFixed(2)}</b><div class="muted">${s.marginPct>=0?'+':''}${s.marginPct}%</div></td>
+          <td class="mono" style="text-align:right"><span style="color:#f87171">${sl.toFixed(2)}</span> / <span style="color:#34d399">${tp.toFixed(2)}</span></td>
+        </tr>`;
+      }).join('');
+
+      tb.querySelectorAll('tr').forEach(tr => {
+        tr.onclick = () => { selCode = tr.dataset.code; renderList(); renderKLine(); };
+      });
+      document.getElementById('txtOut').value = list.map(s => `${s.name}（${s.code}）`).join('\n');
+    }
+
+    function updateCalc(s) {
+      const px = parseFloat(document.getElementById('fillPx').value);
+      if (!px || px <= 0) return;
+      const slR = sltpMode === '8_20' ? 0.92 : 0.88;
+      const tpR = sltpMode === '8_20' ? 1.20 : 1.25;
+      const gap = (px / s.close - 1) * 100;
+      const warn = gap > 4 ? '⚠️ 高开>4%勿追' : (gap < -2 ? '⚠️ 低开<-2%偏弱' : '✅ 甜区');
+      document.getElementById('calcOut').innerHTML = `${gap>=0?'+':''}${gap.toFixed(1)}% (${warn}) · 止损 <b style="color:#f87171">${(px*slR).toFixed(2)}</b> · 止盈 <b style="color:#34d399">${(px*tpR).toFixed(2)}</b>`;
+    }
+
+    async function renderKLine() {
+      const s = (DATA?.stocks || []).find(x => x.ts_code === selCode);
+      if (!s) return;
+      document.getElementById('kTitle').textContent = `${s.name}（${s.code}）`;
+      const r60Txt = s.r60Pct != null ? ` · 60日涨幅 ${s.r60Pct>=0?'+':''}${s.r60Pct}%` : '';
+      const simTxt = s.simpleLabel ? ` · 【${s.simpleLabel}】` : '';
+      document.getElementById('kSub').textContent = `${s.sector || '—'} · 前10日${s.ztCnt}涨停 · 平台缩量 ${s.volDry}x · 振幅 ${s.cAmpPct}% · 上影 ${s.upperShPct}%${r60Txt}${simTxt}`;
+
+      const sl = sltpMode === '8_20' ? s.sl8 : s.sl12;
+      const tp = sltpMode === '8_20' ? s.tp20 : s.tp25;
+      const slTxt = sltpMode === '8_20' ? '-8% 硬止损' : '-12% 硬止损';
+      const tpTxt = sltpMode === '8_20' ? '+20% 止盈' : '+25% 止盈';
+      document.getElementById('kPlanGrid').innerHTML = `
+        <div class="kpi"><div class="muted">10日平台高点(蓝虚线)</div><div class="mono" style="font-size:15px;font-weight:700;color:#60a5fa">${s.resPrice.toFixed(2)}</div></div>
+        <div class="kpi"><div class="muted">明日甜区(-2%~+2%)</div><div class="mono" style="font-size:14px;font-weight:700">${(s.close*0.98).toFixed(2)} ~ ${(s.close*1.02).toFixed(2)}</div></div>
+        <div class="kpi"><div class="muted">${slTxt}</div><div class="mono" style="font-size:15px;font-weight:700;color:#f87171">${sl.toFixed(2)}</div></div>
+        <div class="kpi"><div class="muted">${tpTxt}</div><div class="mono" style="font-size:15px;font-weight:700;color:#34d399">${tp.toFixed(2)}</div></div>`;
+
+      const inp = document.getElementById('fillPx');
+      inp.value = s.close.toFixed(2);
+      inp.oninput = () => updateCalc(s);
+      updateCalc(s);
+
+      if (!klineCache[s.ts_code]) {
+        const resp = await fetch(`klines/${s.ts_code}.json`);
+        if (resp.ok) klineCache[s.ts_code] = (await resp.json()).bars || [];
+        else klineCache[s.ts_code] = [];
+      }
+      const rawBars = klineCache[s.ts_code];
+      const bars = kMode === 'W' ? toWeeklyBars(rawBars) : rawBars;
+      const wrap = document.getElementById('kChart');
+      wrap.innerHTML = '';
+      if (!bars.length || typeof LightweightCharts === 'undefined') {
+        wrap.innerHTML = '<div class="muted" style="padding:20px">暂无K线数据</div>';
+        return;
+      }
+      const isLight = document.body.classList.contains('light');
+      chartInst = LightweightCharts.createChart(wrap, {
+        width: wrap.clientWidth, height: 430,
+        layout: { background: { color: isLight ? '#ffffff' : '#111827' }, textColor: isLight ? '#334155' : '#94a3b8' },
+        grid: { vertLines: { color: isLight ? '#f1f5f9' : '#1f2937' }, horzLines: { color: isLight ? '#f1f5f9' : '#1f2937' } },
+        rightPriceScale: { borderColor: isLight ? '#e2e8f0' : '#1f2937', scaleMargins: { top: 0.06, bottom: 0.24 } },
+        timeScale: { borderColor: isLight ? '#e2e8f0' : '#1f2937', rightOffset: 4 },
+      });
+      const cs = chartInst.addCandlestickSeries({
+        upColor: '#ef4444', downColor: '#10b981', borderUpColor: '#ef4444', borderDownColor: '#10b981', wickUpColor: '#ef4444', wickDownColor: '#10b981',
+      });
+      cs.setData(bars.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] })));
+
+      // Subtle volume histogram in bottom 18%
+      const vs = chartInst.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
+      vs.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      vs.setData(bars.map(b => ({ time: b[0], value: b[5] || 0, color: b[4] >= b[1] ? 'rgba(239,68,68,0.32)' : 'rgba(16,185,129,0.32)' })));
+
+      // Subtle MA20 (only when lines enabled)
+      if (lineMode !== 'off' && bars.length >= 20) {
+        const maPts = [];
+        for (let i = 19; i < bars.length; i++) {
+          let sum = 0; for (let j = i - 19; j <= i; j++) sum += bars[j][4];
+          maPts.push({ time: bars[i][0], value: +(sum / 20).toFixed(2) });
+        }
+        const maS = chartInst.addLineSeries({ color: 'rgba(59,130,246,0.45)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        maS.setData(maPts);
+      }
+
+      // Unobtrusive reference lines (no text banners over candles, clean right-axis price tags only!)
+      if (lineMode !== 'off') {
+        cs.createPriceLine({ price: s.resPrice, color: 'rgba(59,130,246,0.52)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true, title: '' });
+      }
+      if (lineMode === 'all') {
+        cs.createPriceLine({ price: sl, color: 'rgba(239,68,68,0.45)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.SparseDotted, axisLabelVisible: true, title: '' });
+        cs.createPriceLine({ price: tp, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.SparseDotted, axisLabelVisible: true, title: '' });
+      }
+
+      const n = bars.length;
+      const vis = kMode === 'W' ? Math.max(52, Math.round(kSpan / 5)) : kSpan;
+      if (vis >= n) chartInst.timeScale().fitContent();
+      else chartInst.timeScale().setVisibleLogicalRange({ from: Math.max(-1, n - vis), to: n + 3 });
+    }
+
+    document.querySelectorAll('#kindTabs .btn').forEach(b => {
+      b.onclick = () => {
+        curKind = b.dataset.kind;
+        document.querySelectorAll('#kindTabs .btn').forEach(x => x.classList.toggle('active', x === b));
+        renderList(); renderKLine();
+      };
+    });
+    document.querySelectorAll('#spanBtns .btn').forEach(b => {
+      b.onclick = () => {
+        kSpan = Number(b.dataset.span);
+        document.querySelectorAll('#spanBtns .btn').forEach(x => x.classList.toggle('active', x === b));
+        renderKLine();
+      };
+    });
+    document.getElementById('btnKDay').onclick = () => {
+      kMode = 'D';
+      document.getElementById('btnKDay').classList.add('active');
+      document.getElementById('btnKWeek').classList.remove('active');
+      renderKLine();
+    };
+    document.getElementById('btnKWeek').onclick = () => {
+      kMode = 'W';
+      document.getElementById('btnKWeek').classList.add('active');
+      document.getElementById('btnKDay').classList.remove('active');
+      renderKLine();
+    };
+    document.getElementById('btnKLines').onclick = () => {
+      lineMode = lineMode === 'clean' ? 'all' : (lineMode === 'all' ? 'off' : 'clean');
+      localStorage.setItem('rv0_kline_lines', lineMode);
+      document.getElementById('btnKLines').textContent = lineModeTxt[lineMode];
+      renderKLine();
+    };
+    document.getElementById('fLowPx').onchange = () => { renderList(); renderKLine(); };
+    document.getElementById('fMainOnly').onchange = () => { renderList(); renderKLine(); };
+    document.getElementById('mode820').onclick = () => {
+      sltpMode = '8_20';
+      document.getElementById('mode820').classList.add('active');
+      document.getElementById('mode1225').classList.remove('active');
+      renderList(); renderKLine();
+    };
+    document.getElementById('mode1225').onclick = () => {
+      sltpMode = '12_25';
+      document.getElementById('mode1225').classList.add('active');
+      document.getElementById('mode820').classList.remove('active');
+      renderList(); renderKLine();
+    };
+    document.getElementById('btnCopy').onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById('txtOut').value);
+      document.getElementById('copyHint').textContent = '已复制！';
+      setTimeout(() => document.getElementById('copyHint').textContent = '', 2000);
+    };
+
+    fetch('zt_platform.json?t=' + Date.now()).then(r => r.json()).then(d => {
+      DATA = d; renderBanner(); renderList(); renderKLine();
+    }).catch(() => {
+      document.getElementById('gateBanner').innerHTML = '<div class="muted">加载 zt_platform.json 失败，请等待每日构建任务生成数据。</div>';
+    });
+  </script>
+</body>
+</html>
