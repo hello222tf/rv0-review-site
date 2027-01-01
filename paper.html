@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>模拟盘 · A股复盘台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,"Microsoft Yahei",sans-serif;color:#142541;background:#f4f6f9;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #dce3ef;padding:0 0 18px}a{color:#255cbb;text-decoration:none}h1{font-size:29px;letter-spacing:.5px;margin:19px 0 3px}h2{font-size:17px;margin:0 0 6px}p{margin:6px 0;color:#52647e}
+button{font:inherit;font-weight:600;border:1px solid #ccdaef;background:white;color:#2455a3;border-radius:8px;padding:8px 13px;cursor:pointer}
+button:hover{background:#eef5ff}#unlock{color:white;background:#255ac2;border-color:#255ac2}
+.panel{background:white;padding:20px;border:1px solid #dfe5ed;border-radius:14px;margin:17px 0}
+.grid{display:grid;grid-template-columns:minmax(420px,1.1fr) minmax(330px,1fr);gap:16px}
+.scroll{overflow:auto;max-height:440px}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}td,th{padding:11px 8px;border-bottom:1px solid #edf1f6}th{font-size:12px;color:#63738a;background:#f8fafc}td:first-child,th:first-child{text-align:left}
+#rows tr{cursor:pointer}#rows tr.active,#rows tr:hover{background:#eff5ff}#rows button{padding:0;border:0;background:transparent}
+.badge{font-size:13px;border:1px solid #e3e9f2;background:#fff;padding:5px 10px;border-radius:20px}
+#status{background:#fff9e9;border:1px solid #f2db9d;border-radius:9px;padding:10px 14px;color:#815204;margin-top:16px}
+.metric{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.metric div{border-left:2px solid #d3e3ff;padding-left:10px;color:#63738a;font-size:12px}.metric strong{display:block;font-size:20px;color:#193963}
+.pos{color:#cf2548!important}.neg{color:#007a5a!important}#curve{min-height:188px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border-radius:10px;color:#657993;text-align:center;padding:10px}svg{width:100%}small{color:#657993}#secret h2{margin-top:16px}
+@media(max-width:870px){main{padding:14px}.grid{display:block}.panel{padding:13px}h1{font-size:24px}td,th{padding:10px 5px;font-size:12px}.metric strong{font-size:16px}}
+</style></head><body><main>
+<header><a href="./index.html">← A股复盘台</a><span class="badge" id="time">本地纸面账户</span></header>
+<div class="row"><div><h1>七策略模拟盘</h1><p>独立记账 · 自启动日起累计 · 每个账户模拟本金 100 万元</p></div><button id="unlock">解锁本机明细</button></div>
+<input type="file" accept=".json" id="file" hidden>
+<div id="status">正在读取盘后汇总…</div>
+<div class="grid"><section class="panel"><h2>策略对比</h2><p>选择策略查看收益和回撤轨迹</p>
+<div class="scroll"><table><thead><tr><th>策略</th><th>累计收益</th><th>最大回撤</th><th>成交笔数</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel"><div class="row"><h2 id="title"></h2><small id="desc"></small></div><div class="metric" id="metrics"></div><div id="curve"></div><p id="dates"></p><small>蓝线为累计收益，橙线为距历史净值高点的回撤。红涨绿跌。</small></section></div>
+<section class="panel" id="secret"></section>
+<p>根据前一交易日已冻结的候选和委托，盘后按当日日线估算成交。包含模拟费用和滑点，无法重现盘口排队、部分成交及真实市场冲击。此页仅显示本地模拟，不含掘金回报或实盘交易。</p>
+</main><script>
+const $=id=>document.getElementById(id), names={RV10:'十仓箱体突破',RV20:'二十仓箱体突破',Scan49:'低价平台突破',H13:'三项综合筛选',H05:'低价与小单筛选',A5:'限制高开突破','RV10+A5':'双账户各半起步'};
+let pub=null,data=null,key='RV10',timer;
+const txt=(el,t)=>{el.textContent=t;return el}, pct=x=>x==null?'—':(x>0?'+':'')+(x*100).toFixed(2)+'%',cl=x=>x>0?'pos':x<0?'neg':'',fmt=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2}),dt=v=>v?v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8):'—';
+function node(tag,parent,t){let e=document.createElement(tag);parent.appendChild(e);return txt(e,t??'')}
+function table(label,head,list){
+ let e=$('secret');node('h2',e,label+' · '+list.length);if(!list.length){node('p',e,'暂无记录');return}
+ let sc=node('div',e);sc.className='scroll';let t=node('table',sc),r=node('tr',t);head.forEach(h=>node('th',r,h));list.forEach(a=>{let tr=node('tr',t);a.forEach(v=>node('td',tr,v))})}
+function draw(){
+ let unlocked=data!==pub,cur=data.accounts[key],h=cur.history,r=h.at(-1)||{};
+ txt($('time'),(unlocked?'本机明细':'公开汇总')+' · '+(data.last?'截至 '+dt(data.last):'等待首次结算'));
+ txt($('status'),(data.status==='blocked'?'行情不完整，暂停生成新信号。':data.last?'仅展示已结算交易日。':'等待首个有效交易日。')+(unlocked?' 已在本机读取，刷新或 10 分钟后重新锁定。':' 明细仅通过本机文件读取。'));
+ txt($('unlock'),unlocked?'锁定明细':'解锁本机明细');txt($('rows'),'');
+ for(let k in names){let z=data.accounts[k].history.at(-1)||{},tr=node('tr',$('rows'));if(k===key)tr.className='active';node('button',node('td',tr),k);tr.onclick=()=>{key=k;draw()};node('td',tr,pct(z.ret)).className=cl(z.ret);node('td',tr,pct(z.maxdd));node('td',tr,z.count??0)}
+ txt($('title'),key);txt($('desc'),names[key]);txt($('metrics'),'');
+ for(let [a,b] of [['累计收益',r.ret],['当前回撤',r.drawdown],['最大回撤',r.maxdd]])node('strong',node('div',$('metrics'),a),pct(b)).className=cl(b)
+ let chart=$('curve');txt(chart,'');txt($('dates'),'');
+ if(!h.length)txt(chart,'首个交易日结算后生成曲线');else{
+ let seq=[{ret:0,drawdown:0},...h],lo=Math.min(-.005,...seq.map(s=>s.drawdown),...seq.map(s=>s.ret)),hi=Math.max(.005,...seq.map(s=>s.ret)),Y=y=>18+145*(hi-y)/(hi-lo);
+ let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 450 188');chart.append(svg);
+ for(let [field,color] of [['zero','#c9d3e3'],['drawdown','#db782a'],['ret','#255ac2']]){let poly=document.createElementNS(svg.namespaceURI,'polyline');poly.setAttribute('fill','none');poly.setAttribute('stroke',color);poly.setAttribute('stroke-width',field==='zero'?1:2.5);poly.setAttribute('points',seq.map((s,i)=>(4+440*i/h.length)+','+Y(s[field]||0)).join(' '));svg.append(poly)}
+ txt($('dates'),dt(h[0].date)+' 至 '+dt(r.date)+' · '+h.length+' 个交易日')}
+ let e=$('secret');txt(e,'');if(!unlocked){node('h2',e,'持仓与买卖明细已锁定');node('p',e,'在运行模拟盘的电脑上，选择 D:/Codex/QuantPaper/local-details.json。文件仅在当前浏览器内读取，无需上传，也不会保存到浏览器。');return}
+ node('h2',e,key+' · 可用现金 '+fmt(cur.cash)+' 元');
+ table('持仓',['股票','子账本','买入日期','折算股数','市值','浮动盈亏','估值日期'],cur.positions.map(x=>[x.code,x.leg,dt(x.day),fmt(x.qty),fmt(x.value),fmt(x.pnl),dt(x.mark)]));
+ table('成交',['日期','股票','子账本','方向','价格','数量','费用','已实现盈亏','原因'],cur.trades.slice().reverse().map(x=>[dt(x.date),x.code,x.leg,x.side,x.price,fmt(x.qty),fmt(x.fee),x.pnl==null?'—':fmt(x.pnl),x.reason]));
+ table('未成交买单',['日期','股票','子账本','原因'],cur.skips.slice().reverse().map(x=>[dt(x.date),x.code,x.leg,x.reason]))}
+function lock(){clearTimeout(timer);data=pub;draw()}
+$('unlock').onclick=()=>data!==pub?lock():$('file').click();
+$('file').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let x=JSON.parse(await f.text());if(!Object.keys(names).every(k=>Array.isArray(x.accounts[k].trades)&&Array.isArray(x.accounts[k].positions)))throw Error();data=x;draw();timer=setTimeout(lock,600000)}catch{lock();txt($('status'),'文件不匹配，请选择本机 local-details.json。')}};
+addEventListener('pagehide',()=>{if(data!==pub)lock()});
+(async()=>{try{pub=await (await fetch('./paper.json',{cache:'no-store'})).json();data=pub;draw()}catch{pub=data={accounts:Object.fromEntries(Object.keys(names).map(k=>[k,{history:[]}]))};draw();txt($('status'),'未读取到公开汇总，可解锁本机文件查看。')}})()
+</script></body></html>
